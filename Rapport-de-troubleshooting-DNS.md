@@ -101,7 +101,7 @@ Comme pour le fichier précédent, je réalise une requête DNS à l'aide de la 
 nslookup www.woodytoys.lab
 ```
 
-![Résultat de la commande nslookup](https://github.com/user-attachments/assets/922d3663-c71f-4616-a6ca-3b40799146a6)
+![Résultat de la commande nslookup](https://github.com/user-attachments/assets/0751fd78-ce58-4885-803f-88313d3f68b3)
 
 Je constate que la requête arrive bien jusqu'au résolveur DNS, mais que celui-ci ne parvient pas à retourner l'enregistrement demandé.
 
