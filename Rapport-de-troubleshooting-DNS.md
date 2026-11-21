@@ -2,6 +2,7 @@
 
 - **Auteur :** Maxime Derick
 - **Date :** 21/11/2026
+_ **Usage IA**: Qwen2.5-3B-Instruct (usage à la rédaction, la reformulation, et la mise en page markdown)
 
 ---
 
