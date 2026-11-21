@@ -5,7 +5,9 @@
 
 ---
 
-## 1. Constat initial – Fichier n° 1
+# Fichier n° 1
+
+## 1. Constat initial
 
 Dans cette première configuration, les clients reçoivent correctement une adresse IP via le serveur DHCP, ainsi que l'adresse IP du résolveur DNS.
 
@@ -62,3 +64,115 @@ Le problème ne semble pas provenir du serveur DHCP, puisque les clients reçoiv
 L'origine du problème se situe au niveau de la configuration du serveur DNS : le réseau `192.168.0.0/24` n'est pas autorisé à effectuer des requêtes récursives.
 
 Il faudra donc adapter la directive `allow-recursion` afin d'autoriser les clients du réseau concerné à interroger le serveur DNS.
+
+---
+
+# Fichier n° 2
+
+## 1. Constat initial
+
+Pour cette deuxième configuration, je reprends la même démarche de troubleshooting que précédemment.
+
+Mon objectif est de vérifier successivement :
+- La connectivité entre les différentes machines.
+- Le comportement du résolveur lors d'une requête DNS.
+- Les échanges DNS entre le résolveur et le serveur faisant autorité pour la zone `woodytoys.lab`.
+
+## 2. Vérification de la connectivité avec la commande `ping`
+
+Je commence par vérifier si le résolveur DNS est accessible depuis ma machine cliente.
+
+![Résultat de la commande ping](https://github.com/user-attachments/assets/5c5a7039-b92a-40bb-8cc6-32d295bda024)
+
+Le résolveur répond correctement aux requêtes ICMP. La connectivité réseau semble donc fonctionnelle.
+
+Je peux passer à l'étape suivante.
+
+## 3. Analyse des réponses DNS avec `nslookup`
+
+Comme pour le fichier précédent, je réalise une requête DNS à l'aide de la commande `nslookup` sur le domaine `woodytoys.lab`.
+
+```bash
+nslookup woodytoys.lab
+```
+
+![Résultat de la commande nslookup](https://github.com/user-attachments/assets/922d3663-c71f-4616-a6ca-3b40799146a6)
+
+Je constate que la requête arrive bien jusqu'au résolveur DNS, mais que celui-ci ne parvient pas à retourner l'enregistrement demandé.
+
+Cela m'amène à suspecter un problème de communication entre le résolveur DNS (`192.168.0.2`) et le serveur faisant autorité pour la zone DNS (`192.168.0.3`).
+
+## 4. Analyse des échanges DNS avec Wireshark
+
+Afin d'approfondir mon diagnostic, je décide d'utiliser Wireshark pour observer les échanges réseau lors de l'exécution de la commande :
+
+```bash
+nslookup woodytoys.lab
+```
+
+En analysant les paquets, je constate que le résolveur DNS `192.168.0.2` ne semble jamais communiquer avec le serveur faisant autorité `192.168.0.3`.
+
+Cette observation est particulièrement intéressante : le résolveur ne semble donc même pas tenter de récupérer les informations DNS auprès du serveur faisant autorité.
+
+![Analyse des paquets DNS dans Wireshark](https://github.com/user-attachments/assets/ab905df2-30bc-4ab9-a12a-4bce7862db1a)
+
+En examinant ensuite le paquet de réponse envoyé au client, je constate que le résolveur indique ne pas disposer de l'enregistrement demandé.
+
+![Réponse DNS envoyée au client](https://github.com/user-attachments/assets/efca5978-5a67-48a1-a252-716e4366a0bc)
+
+Une question se pose alors : pourquoi le résolveur ne communique-t-il jamais avec le serveur faisant autorité ?
+
+Plusieurs hypothèses sont envisageables :
+- Le serveur faisant autorité refuse les connexions provenant du résolveur.
+- Le service BIND n'écoute pas sur l'interface réseau appropriée.
+- Une règle de pare-feu bloque les communications DNS.
+
+Je décide de commencer par vérifier l'accessibilité du serveur faisant autorité.
+
+## 5. Vérification de la connectivité avec le serveur faisant autorité
+
+Je réalise un test `ping` vers le serveur faisant autorité, dont l'adresse IP est `192.168.0.3`.
+
+![Résultat du ping vers le serveur faisant autorité](https://github.com/user-attachments/assets/6a1d8511-2919-46b9-ae0e-d055adc72877)
+
+Le serveur répond correctement aux requêtes ICMP.
+
+La connectivité IP étant fonctionnelle, je décide de vérifier directement la configuration du service BIND sur cette machine.
+
+## 6. Vérification de l'hypothèse
+
+Je commence par inspecter le fichier de configuration suivant sur le serveur faisant autorité :
+
+```bash
+/etc/bind/named.conf
+```
+
+![Extrait du fichier named.conf](https://github.com/user-attachments/assets/be3da1cd-20ae-4c93-a1db-c3d7c03165be)
+
+En examinant la configuration, je remarque que le service BIND est configuré pour écouter uniquement sur l'interface de loopback (`127.0.0.1`).
+
+Cela signifie que le service DNS n'est pas accessible depuis les autres machines du réseau via son interface réseau.
+
+J'identifie donc une erreur de configuration au niveau de la directive `listen-on`.
+
+Pour corriger ce problème, je remplace la valeur `127.0.0.1` par `any` afin que BIND puisse écouter sur toutes les interfaces réseau.
+
+Après avoir appliqué la modification et redémarré le service BIND, je réalise un nouveau test en essayant de résoudre le nom de domaine :
+
+```bash
+ping www.woodytoys.lab
+```
+
+![Résultat du test après correction](https://github.com/user-attachments/assets/787547c7-3590-4047-97e3-e51a4e41f9db)
+
+Le nom de domaine est désormais résolu correctement.
+
+## 7. Conclusion
+
+Contrairement au premier fichier, le problème ne provenait pas des autorisations de récursion du résolveur DNS, mais de la configuration du serveur faisant autorité.
+
+En effet, le service BIND était configuré pour écouter uniquement sur l'interface de loopback (`127.0.0.1`), empêchant ainsi les autres machines du réseau de communiquer avec lui.
+
+La modification de la directive `listen-on` a permis de rendre le service DNS accessible depuis le réseau.
+
+Cette seconde analyse m'a permis de constater qu'un serveur peut être parfaitement accessible au niveau IP tout en ayant un service réseau inaccessible à cause d'une mauvaise configuration de ses interfaces d'écoute.
