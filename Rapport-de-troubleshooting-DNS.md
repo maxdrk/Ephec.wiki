@@ -37,7 +37,7 @@ nslookup woodytoys.lab
 
 J'obtiens alors le message d'erreur suivant :
 
-![Résultat de la commande nslookup](https://github.com/user-attachments/assets/41985e15-a89d-4175-b52b-bee65855c1e6)
+![Résultat de la commande nslookup](https://github.com/user-attachments/assets/ab21cda9-b76e-4dbb-b4ae-59097badeb74)
 
 Cette erreur indique que le serveur DNS reçoit bien la requête, mais refuse de la traiter en raison de restrictions concernant la récursion DNS.
 
@@ -56,6 +56,11 @@ Afin de confirmer cette hypothèse, j'inspecte le fichier de configuration suiva
 Après inspection de la directive `allow-recursion`, je constate que le réseau `192.168.0.0/24` n'est pas présent dans la liste des réseaux autorisés à effectuer des requêtes récursives.
 
 Cela explique pourquoi les clients du réseau ne peuvent pas effectuer correctement leurs requêtes DNS.
+
+je change la valeur par 192.168.0.0/24. Une fois cela je retente un ping ```www.woodytoys.lab```
+
+![Résultat après changement de fichier](https://github.com/user-attachments/assets/ed7d8f7f-4351-418c-b8fb-0e6716cf5797)
+
 
 ## 5. Conclusion
 
@@ -93,7 +98,7 @@ Je peux passer à l'étape suivante.
 Comme pour le fichier précédent, je réalise une requête DNS à l'aide de la commande `nslookup` sur le domaine `woodytoys.lab`.
 
 ```bash
-nslookup woodytoys.lab
+nslookup www.woodytoys.lab
 ```
 
 ![Résultat de la commande nslookup](https://github.com/user-attachments/assets/922d3663-c71f-4616-a6ca-3b40799146a6)
