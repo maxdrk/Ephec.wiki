@@ -87,7 +87,7 @@ Mon objectif est de vérifier successivement :
 
 Je commence par vérifier si le résolveur DNS est accessible depuis ma machine cliente.
 
-![Résultat de la commande ping](https://github.com/user-attachments/assets/5c5a7039-b92a-40bb-8cc6-32d295bda024)
+![Résultat de la commande ping](https://github.com/user-attachments/assets/c62b8cf0-0e92-41af-b03c-05b8d76041eb)
 
 Le résolveur répond correctement aux requêtes ICMP. La connectivité réseau semble donc fonctionnelle.
 
